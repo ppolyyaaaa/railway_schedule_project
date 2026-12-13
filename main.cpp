@@ -1,22 +1,20 @@
-
 #include <iostream>
 #include <fstream>
-#include <sstream>
 #include <string>
 #include <iomanip>
-#include <cctype>
-#include <clocale>
+#include <limits>
+#include <windows.h>
 
 using namespace std;
 
 // Структура для хранения информации о поезде
 struct Train {
     int number;
-    string departureStation;
-    string arrivalStation;
+    string departureCity;
+    string arrivalCity;
     string departureTime;
     string arrivalTime;
-    double price;
+    double ticketPrice;
 };
 
 // Класс для управления расписанием поездов
@@ -25,182 +23,233 @@ private:
     Train* trains;
     int count;
     int capacity;
-    string fileName;
 
-    // Увеличение размера динамического массива
-    void resizeStorage() {
-        int newCapacity = (capacity == 0) ? 4 : capacity * 2;
+    // Увеличение размера массива
+    void expandArray() {
+        capacity *= 2;
 
-        Train* temp = new Train[newCapacity];
+        Train* newTrains = new Train[capacity];
 
         for (int i = 0; i < count; i++) {
-            temp[i] = trains[i];
+            newTrains[i] = trains[i];
         }
 
         delete[] trains;
-        trains = temp;
-        capacity = newCapacity;
-    }
-
-    // Проверка правильности формата времени
-    bool validTime(const string& time) const {
-        if (time.length() != 5 || time[2] != ':') {
-            return false;
-        }
-
-        for (int i = 0; i < 5; i++) {
-            if (i != 2 &&
-                !isdigit(static_cast<unsigned char>(time[i]))) {
-                return false;
-            }
-        }
-
-        int hours = (time[0] - '0') * 10 + (time[1] - '0');
-        int minutes = (time[3] - '0') * 10 + (time[4] - '0');
-
-        return hours >= 0 && hours <= 23 &&
-               minutes >= 0 && minutes <= 59;
-    }
-
-    // Поиск поезда по номеру
-    int findIndex(int number) const {
-        for (int i = 0; i < count; i++) {
-            if (trains[i].number == number) {
-                return i;
-            }
-        }
-
-        return -1;
+        trains = newTrains;
     }
 
 public:
-    // Конструктор класса
-    RailwaySchedule(const string& file)
-        : trains(nullptr), count(0), capacity(0), fileName(file) {
-        load();
+    // Конструктор
+    RailwaySchedule() {
+        count = 0;
+        capacity = 10;
+        trains = new Train[capacity];
     }
 
-    // Деструктор освобождает динамическую память
+    // Деструктор
     ~RailwaySchedule() {
         delete[] trains;
     }
 
-    // Запрещаем копирование объекта с динамическим массивом
-    RailwaySchedule(const RailwaySchedule&) = delete;
-    RailwaySchedule& operator=(const RailwaySchedule&) = delete;
+    // Проверка наличия номера поезда
+    bool numberExists(int number) const {
+        for (int i = 0; i < count; i++) {
+            if (trains[i].number == number) {
+                return true;
+            }
+        }
 
-    // Добавление нового поезда
-    bool add(const Train& train) {
-        if (train.number <= 0 ||
-            train.price < 0 ||
-            train.departureStation.empty() ||
-            train.arrivalStation.empty() ||
-            train.departureStation.find('|') != string::npos ||
-            train.arrivalStation.find('|') != string::npos ||
-            !validTime(train.departureTime) ||
-            !validTime(train.arrivalTime) ||
-            findIndex(train.number) != -1) {
-            return false;
+        return false;
+    }
+
+    // Добавление поезда
+    void addTrain() {
+        Train train;
+
+        cout << "\n=== ДОБАВЛЕНИЕ ПОЕЗДА ===\n";
+
+        cout << "Введите номер поезда: ";
+        if (!(cin >> train.number) || train.number <= 0) {
+            cout << "Ошибка: номер должен быть положительным числом.\n";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            return;
+        }
+
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+        if (numberExists(train.number)) {
+            cout << "Поезд с таким номером уже существует.\n";
+            return;
+        }
+
+        cout << "Введите город отправления: ";
+        getline(cin, train.departureCity);
+
+        cout << "Введите город прибытия: ";
+        getline(cin, train.arrivalCity);
+
+        cout << "Введите время отправления: ";
+        getline(cin, train.departureTime);
+
+        cout << "Введите время прибытия: ";
+        getline(cin, train.arrivalTime);
+
+        cout << "Введите стоимость билета: ";
+
+        if (!(cin >> train.ticketPrice) || train.ticketPrice < 0) {
+            cout << "Ошибка: неверная стоимость билета.\n";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            return;
+        }
+
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+        if (train.departureCity.empty() ||
+            train.arrivalCity.empty() ||
+            train.departureTime.empty() ||
+            train.arrivalTime.empty()) {
+            cout << "Ошибка: поля не должны быть пустыми.\n";
+            return;
         }
 
         if (count == capacity) {
-            resizeStorage();
+            expandArray();
         }
 
         trains[count] = train;
         count++;
 
-        return true;
-    }
-
-    // Удаление поезда по номеру
-    bool remove(int number) {
-        int index = findIndex(number);
-
-        if (index == -1) {
-            return false;
-        }
-
-        for (int i = index; i < count - 1; i++) {
-            trains[i] = trains[i + 1];
-        }
-
-        count--;
-
-        return true;
+        cout << "\nПоезд успешно добавлен!\n";
     }
 
     // Вывод расписания
-    void show() const {
+    void showSchedule() const {
+        cout << "\n========== РАСПИСАНИЕ ПОЕЗДОВ ==========\n";
+
         if (count == 0) {
-            cout << "Расписание пусто.\n";
+            cout << "Расписание пустое.\n";
             return;
         }
-
-        cout << "\n========== РАСПИСАНИЕ ПОЕЗДОВ ==========\n";
 
         cout << left
              << setw(10) << "Номер"
              << setw(22) << "Отправление"
              << setw(22) << "Прибытие"
-             << setw(12) << "Отпр."
-             << setw(12) << "Приб."
-             << "Цена\n";
+             << setw(15) << "Время отпр."
+             << setw(15) << "Время приб."
+             << setw(12) << "Цена" << "\n";
 
-        cout << string(78, '-') << "\n";
+        cout << string(96, '-') << "\n";
 
         for (int i = 0; i < count; i++) {
             cout << left
                  << setw(10) << trains[i].number
-                 << setw(22) << trains[i].departureStation
-                 << setw(22) << trains[i].arrivalStation
-                 << setw(12) << trains[i].departureTime
-                 << setw(12) << trains[i].arrivalTime
+                 << setw(22) << trains[i].departureCity
+                 << setw(22) << trains[i].arrivalCity
+                 << setw(15) << trains[i].departureTime
+                 << setw(15) << trains[i].arrivalTime
                  << fixed << setprecision(2)
-                 << trains[i].price << "\n";
+                 << trains[i].ticketPrice << "\n";
         }
+
+        cout << "\nВсего поездов: " << count << "\n";
     }
 
-    // Поиск по номеру поезда
-    void searchNumber(int number) const {
-        int index = findIndex(number);
+    // Удаление поезда
+    void removeTrain() {
+        int number;
 
-        if (index == -1) {
-            cout << "Поезд не найден.\n";
+        cout << "\nВведите номер поезда для удаления: ";
+
+        if (!(cin >> number)) {
+            cout << "Ошибка ввода.\n";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
             return;
         }
 
-        const Train& train = trains[index];
-
-        cout << "\nНайден поезд:\n";
-        cout << "Номер: " << train.number << "\n";
-        cout << "Станция отправления: "
-             << train.departureStation << "\n";
-        cout << "Станция прибытия: "
-             << train.arrivalStation << "\n";
-        cout << "Время отправления: "
-             << train.departureTime << "\n";
-        cout << "Время прибытия: "
-             << train.arrivalTime << "\n";
-        cout << "Стоимость: "
-             << train.price << "\n";
-    }
-
-    // Поиск поездов по маршруту
-    void searchRoute(const string& from, const string& to) const {
-        bool found = false;
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
 
         for (int i = 0; i < count; i++) {
-            if (trains[i].departureStation == from &&
-                trains[i].arrivalStation == to) {
+            if (trains[i].number == number) {
+                for (int j = i; j < count - 1; j++) {
+                    trains[j] = trains[j + 1];
+                }
 
-                cout << "\nПоезд №" << trains[i].number << "\n";
-                cout << "Отправление: "
+                count--;
+
+                cout << "Поезд успешно удалён.\n";
+                return;
+            }
+        }
+
+        cout << "Поезд с таким номером не найден.\n";
+    }
+
+    // Поиск по номеру поезда
+    void searchByNumber() const {
+        int number;
+
+        cout << "\nВведите номер поезда: ";
+
+        if (!(cin >> number)) {
+            cout << "Ошибка ввода.\n";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            return;
+        }
+
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+        for (int i = 0; i < count; i++) {
+            if (trains[i].number == number) {
+                cout << "\nПоезд найден:\n";
+                cout << "Номер: " << trains[i].number << "\n";
+                cout << "Город отправления: "
+                     << trains[i].departureCity << "\n";
+                cout << "Город прибытия: "
+                     << trains[i].arrivalCity << "\n";
+                cout << "Время отправления: "
                      << trains[i].departureTime << "\n";
-                cout << "Прибытие: "
+                cout << "Время прибытия: "
                      << trains[i].arrivalTime << "\n";
-                cout << "Стоимость: "
-                     << trains[i].price << "\n";
+                cout << "Стоимость билета: "
+                     << fixed << setprecision(2)
+                     << trains[i].ticketPrice << "\n";
+                return;
+            }
+        }
+
+        cout << "Поезд не найден.\n";
+    }
+
+    // Поиск по маршруту
+    void searchByRoute() const {
+        string departure;
+        string arrival;
+
+        cout << "\nВведите город отправления: ";
+        getline(cin, departure);
+
+        cout << "Введите город прибытия: ";
+        getline(cin, arrival);
+
+        bool found = false;
+
+        cout << "\nРезультаты поиска:\n";
+
+        for (int i = 0; i < count; i++) {
+            if (trains[i].departureCity == departure &&
+                trains[i].arrivalCity == arrival) {
+
+                cout << "Поезд № " << trains[i].number
+                     << " | " << trains[i].departureCity
+                     << " - " << trains[i].arrivalCity
+                     << " | Отправление: " << trains[i].departureTime
+                     << " | Прибытие: " << trains[i].arrivalTime
+                     << " | Цена: " << trains[i].ticketPrice << "\n";
 
                 found = true;
             }
@@ -212,297 +261,232 @@ public:
     }
 
     // Сохранение расписания в файл
-    bool save() const {
-        ofstream out(fileName);
+    bool saveToFile() const {
+        ofstream file("trains.txt");
 
-        if (!out.is_open()) {
+        if (!file.is_open()) {
+            cout << "Не удалось открыть файл для сохранения.\n";
             return false;
         }
 
         for (int i = 0; i < count; i++) {
-            out << trains[i].number << "|"
-                << trains[i].departureStation << "|"
-                << trains[i].arrivalStation << "|"
-                << trains[i].departureTime << "|"
-                << trains[i].arrivalTime << "|"
-                << fixed << setprecision(2)
-                << trains[i].price << "\n";
+            file << trains[i].number << "|"
+                 << trains[i].departureCity << "|"
+                 << trains[i].arrivalCity << "|"
+                 << trains[i].departureTime << "|"
+                 << trains[i].arrivalTime << "|"
+                 << trains[i].ticketPrice << "\n";
         }
 
-        return out.good();
+        file.close();
+
+        cout << "Данные успешно сохранены в trains.txt.\n";
+        return true;
     }
 
     // Загрузка расписания из файла
-    void load() {
-        ifstream in(fileName);
+    void loadFromFile() {
+        ifstream file("trains.txt");
 
-        if (!in.is_open()) {
+        if (!file.is_open()) {
+            cout << "Файл trains.txt не найден.\n";
             return;
         }
 
+        count = 0;
+
         string line;
 
-        while (getline(in, line)) {
-            stringstream ss(line);
-
-            string number;
-            string from;
-            string to;
-            string departure;
-            string arrival;
-            string price;
-            string extra;
-
-            if (!getline(ss, number, '|') ||
-                !getline(ss, from, '|') ||
-                !getline(ss, to, '|') ||
-                !getline(ss, departure, '|') ||
-                !getline(ss, arrival, '|') ||
-                !getline(ss, price, '|') ||
-                getline(ss, extra, '|')) {
+        while (getline(file, line)) {
+            if (line.empty()) {
                 continue;
             }
 
-            Train train{};
+            Train train;
+            string numberText;
+            string priceText;
 
-            stringstream numberStream(number);
-            stringstream priceStream(price);
+            size_t p1 = line.find('|');
+            size_t p2 = line.find('|', p1 + 1);
+            size_t p3 = line.find('|', p2 + 1);
+            size_t p4 = line.find('|', p3 + 1);
+            size_t p5 = line.find('|', p4 + 1);
 
-            numberStream >> train.number;
-            priceStream >> train.price;
-
-            if (numberStream.fail() || priceStream.fail()) {
+            if (p1 == string::npos ||
+                p2 == string::npos ||
+                p3 == string::npos ||
+                p4 == string::npos ||
+                p5 == string::npos) {
                 continue;
             }
 
-            train.departureStation = from;
-            train.arrivalStation = to;
-            train.departureTime = departure;
-            train.arrivalTime = arrival;
+            try {
+                numberText = line.substr(0, p1);
+                train.number = stoi(numberText);
 
-            add(train);
+                train.departureCity =
+                    line.substr(p1 + 1, p2 - p1 - 1);
+
+                train.arrivalCity =
+                    line.substr(p2 + 1, p3 - p2 - 1);
+
+                train.departureTime =
+                    line.substr(p3 + 1, p4 - p3 - 1);
+
+                train.arrivalTime =
+                    line.substr(p4 + 1, p5 - p4 - 1);
+
+                priceText = line.substr(p5 + 1);
+                train.ticketPrice = stod(priceText);
+
+                if (train.number <= 0 ||
+                    train.ticketPrice < 0 ||
+                    numberExists(train.number)) {
+                    continue;
+                }
+
+                if (count == capacity) {
+                    expandArray();
+                }
+
+                trains[count] = train;
+                count++;
+            }
+            catch (...) {
+                continue;
+            }
         }
+
+        file.close();
+
+        cout << "Загружено поездов: " << count << "\n";
     }
 
-    // Экспорт расписания в отдельный текстовый отчет
-    bool exportReport() const {
-        ofstream out("schedule_report.txt");
+    // Создание текстового отчёта
+    void createReport() const {
+        ofstream file("schedule_report.txt");
 
-        if (!out.is_open()) {
-            return false;
+        if (!file.is_open()) {
+            cout << "Не удалось создать отчёт.\n";
+            return;
         }
 
-        out << "РАСПИСАНИЕ ПОЕЗДОВ\n\n";
+        file << "ОТЧЁТ О РАСПИСАНИИ ПОЕЗДОВ\n";
+        file << "========================================\n\n";
+
+        file << left
+             << setw(10) << "Номер"
+             << setw(22) << "Отправление"
+             << setw(22) << "Прибытие"
+             << setw(15) << "Время отпр."
+             << setw(15) << "Время приб."
+             << "Цена\n";
+
+        file << string(90, '-') << "\n";
 
         for (int i = 0; i < count; i++) {
-            out << "Номер поезда: " << trains[i].number << "\n";
-            out << "Отправление: "
-                << trains[i].departureStation << "\n";
-            out << "Прибытие: "
-                << trains[i].arrivalStation << "\n";
-            out << "Время отправления: "
-                << trains[i].departureTime << "\n";
-            out << "Время прибытия: "
-                << trains[i].arrivalTime << "\n";
-            out << "Стоимость: "
-                << trains[i].price << "\n";
-            out << "--------------------------\n";
+            file << left
+                 << setw(10) << trains[i].number
+                 << setw(22) << trains[i].departureCity
+                 << setw(22) << trains[i].arrivalCity
+                 << setw(15) << trains[i].departureTime
+                 << setw(15) << trains[i].arrivalTime
+                 << fixed << setprecision(2)
+                 << trains[i].ticketPrice << "\n";
         }
 
-        return out.good();
+        file << "\nВсего поездов: " << count << "\n";
+
+        file.close();
+
+        cout << "Отчёт создан: schedule_report.txt\n";
     }
 };
 
-// Функция безопасного ввода строки
-string readText(const string& message) {
-    cout << message;
-
-    string value;
-    getline(cin, value);
-
-    return value;
-}
-
-// Функция ввода целого числа
-int readInt(const string& message) {
-    while (true) {
-        string value = readText(message);
-
-        stringstream ss(value);
-        int number;
-        char extra;
-
-        if ((ss >> number) && !(ss >> extra)) {
-            return number;
-        }
-
-        cout << "Ошибка! Введите целое число.\n";
-    }
-}
-
-// Функция ввода стоимости
-double readDouble(const string& message) {
-    while (true) {
-        string value = readText(message);
-
-        // Разрешаем вводить стоимость через запятую
-        for (char& c : value) {
-            if (c == ',') {
-                c = '.';
-            }
-        }
-
-        stringstream ss(value);
-        double number;
-        char extra;
-
-        if ((ss >> number) && !(ss >> extra) && number >= 0) {
-            return number;
-        }
-
-        cout << "Ошибка! Введите неотрицательную стоимость.\n";
-    }
-}
-
-// Вывод меню программы
-void menu() {
-    cout << "\n========== РАСПИСАНИЕ ПОЕЗДОВ ==========\n";
-    cout << "1. Показать расписание\n";
-    cout << "2. Добавить поезд\n";
-    cout << "3. Удалить поезд\n";
-    cout << "4. Найти поезд по номеру\n";
-    cout << "5. Найти по маршруту\n";
-    cout << "6. Сохранить расписание\n";
-    cout << "7. Экспортировать отчет TXT\n";
-    cout << "8. Помощь\n";
-    cout << "0. Выход\n";
-    cout << "========================================\n";
-}
-
-// Справка по программе
-void help() {
-    cout << "\nСПРАВКА ПО ПРОГРАММЕ\n";
-    cout << "1 — просмотр всех поездов.\n";
-    cout << "2 — добавление нового поезда.\n";
-    cout << "3 — удаление поезда по номеру.\n";
-    cout << "4 — поиск по номеру поезда.\n";
-    cout << "5 — поиск по маршруту.\n";
-    cout << "6 — сохранение данных в файл.\n";
-    cout << "7 — создание текстового отчета.\n";
-    cout << "0 — завершение работы программы.\n";
-}
-
-// Главная функция программы
+// Главное меню программы
 int main() {
-    setlocale(LC_ALL, "");
+    // Настройка кодировки консоли Windows
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
 
-    RailwaySchedule schedule("trains.txt");
+    RailwaySchedule schedule;
 
-    cout << "Добро пожаловать в систему расписания поездов!\n";
-
+    int choice;
     bool running = true;
 
-    while (running) {
-        menu();
+    // Автоматическая загрузка данных
+    schedule.loadFromFile();
 
-        int choice = readInt("Выберите пункт меню: ");
+    while (running) {
+        cout << "\n";
+        cout << "============================================\n";
+        cout << "          РАСПИСАНИЕ ПОЕЗДОВ\n";
+        cout << "============================================\n";
+        cout << "1. Показать расписание\n";
+        cout << "2. Добавить поезд\n";
+        cout << "3. Удалить поезд\n";
+        cout << "4. Найти поезд по номеру\n";
+        cout << "5. Найти поезд по маршруту\n";
+        cout << "6. Загрузить данные из файла\n";
+        cout << "7. Создать текстовый отчёт\n";
+        cout << "8. Сохранить расписание\n";
+        cout << "0. Выход\n";
+        cout << "============================================\n";
+        cout << "Выберите действие: ";
+
+        if (!(cin >> choice)) {
+            cout << "Ошибка: введите номер пункта меню.\n";
+
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+            continue;
+        }
+
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
 
         switch (choice) {
-        case 1:
-            schedule.show();
-            break;
+            case 1:
+                schedule.showSchedule();
+                break;
 
-        case 2: {
-            Train train{};
+            case 2:
+                schedule.addTrain();
+                break;
 
-            train.number = readInt("Введите номер поезда: ");
-            train.departureStation =
-                readText("Введите станцию отправления: ");
-            train.arrivalStation =
-                readText("Введите станцию прибытия: ");
-            train.departureTime =
-                readText("Введите время отправления (ЧЧ:ММ): ");
-            train.arrivalTime =
-                readText("Введите время прибытия (ЧЧ:ММ): ");
-            train.price = readDouble("Введите стоимость билета: ");
+            case 3:
+                schedule.removeTrain();
+                break;
 
-            if (schedule.add(train)) {
-                cout << "Поезд успешно добавлен!\n";
-            } else {
-                cout << "Ошибка! Проверьте введенные данные.\n";
-                cout << "Возможно, такой номер уже существует.\n";
-            }
+            case 4:
+                schedule.searchByNumber();
+                break;
 
-            break;
-        }
+            case 5:
+                schedule.searchByRoute();
+                break;
 
-        case 3: {
-            int number = readInt("Введите номер поезда для удаления: ");
+            case 6:
+                schedule.loadFromFile();
+                break;
 
-            string answer = readText(
-                "Подтвердить удаление? (1 — да, 0 — нет): "
-            );
+            case 7:
+                schedule.createReport();
+                break;
 
-            if (answer == "1") {
-                if (schedule.remove(number)) {
-                    cout << "Поезд успешно удален.\n";
-                } else {
-                    cout << "Поезд с таким номером не найден.\n";
-                }
-            } else {
-                cout << "Удаление отменено.\n";
-            }
+            case 8:
+                schedule.saveToFile();
+                break;
 
-            break;
-        }
+            case 0:
+                schedule.saveToFile();
+                running = false;
+                cout << "Программа завершена.\n";
+                break;
 
-        case 4: {
-            int number = readInt("Введите номер поезда: ");
-            schedule.searchNumber(number);
-            break;
-        }
-
-        case 5: {
-            string from = readText("Введите станцию отправления: ");
-            string to = readText("Введите станцию прибытия: ");
-
-            schedule.searchRoute(from, to);
-            break;
-        }
-
-        case 6:
-            if (schedule.save()) {
-                cout << "Расписание успешно сохранено!\n";
-            } else {
-                cout << "Ошибка сохранения файла.\n";
-            }
-            break;
-
-        case 7:
-            if (schedule.exportReport()) {
-                cout << "Отчет успешно создан!\n";
-            } else {
-                cout << "Ошибка создания отчета.\n";
-            }
-            break;
-
-        case 8:
-            help();
-            break;
-
-        case 0:
-            if (schedule.save()) {
-                cout << "Данные сохранены.\n";
-            } else {
-                cout << "Не удалось сохранить данные.\n";
-            }
-
-            cout << "Работа программы завершена.\n";
-            running = false;
-            break;
-
-        default:
-            cout << "Неверный пункт меню. Выберите от 0 до 8.\n";
+            default:
+                cout << "Такого пункта меню нет. Попробуйте ещё раз.\n";
+                break;
         }
     }
 
