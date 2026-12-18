@@ -4,6 +4,7 @@
 #include <iomanip>
 #include <limits>
 #include <windows.h>
+#include <cstdlib>
 
 using namespace std;
 
@@ -27,7 +28,6 @@ private:
     // Увеличение размера массива
     void expandArray() {
         capacity *= 2;
-
         Train* newTrains = new Train[capacity];
 
         for (int i = 0; i < count; i++) {
@@ -58,7 +58,6 @@ public:
                 return true;
             }
         }
-
         return false;
     }
 
@@ -96,7 +95,6 @@ public:
         getline(cin, train.arrivalTime);
 
         cout << "Введите стоимость билета: ";
-
         if (!(cin >> train.ticketPrice) || train.ticketPrice < 0) {
             cout << "Ошибка: неверная стоимость билета.\n";
             cin.clear();
@@ -162,7 +160,6 @@ public:
         int number;
 
         cout << "\nВведите номер поезда для удаления: ";
-
         if (!(cin >> number)) {
             cout << "Ошибка ввода.\n";
             cin.clear();
@@ -177,9 +174,7 @@ public:
                 for (int j = i; j < count - 1; j++) {
                     trains[j] = trains[j + 1];
                 }
-
                 count--;
-
                 cout << "Поезд успешно удалён.\n";
                 return;
             }
@@ -193,7 +188,6 @@ public:
         int number;
 
         cout << "\nВведите номер поезда: ";
-
         if (!(cin >> number)) {
             cout << "Ошибка ввода.\n";
             cin.clear();
@@ -207,14 +201,10 @@ public:
             if (trains[i].number == number) {
                 cout << "\nПоезд найден:\n";
                 cout << "Номер: " << trains[i].number << "\n";
-                cout << "Город отправления: "
-                     << trains[i].departureCity << "\n";
-                cout << "Город прибытия: "
-                     << trains[i].arrivalCity << "\n";
-                cout << "Время отправления: "
-                     << trains[i].departureTime << "\n";
-                cout << "Время прибытия: "
-                     << trains[i].arrivalTime << "\n";
+                cout << "Город отправления: " << trains[i].departureCity << "\n";
+                cout << "Город прибытия: " << trains[i].arrivalCity << "\n";
+                cout << "Время отправления: " << trains[i].departureTime << "\n";
+                cout << "Время прибытия: " << trains[i].arrivalTime << "\n";
                 cout << "Стоимость билета: "
                      << fixed << setprecision(2)
                      << trains[i].ticketPrice << "\n";
@@ -243,14 +233,12 @@ public:
         for (int i = 0; i < count; i++) {
             if (trains[i].departureCity == departure &&
                 trains[i].arrivalCity == arrival) {
-
                 cout << "Поезд № " << trains[i].number
                      << " | " << trains[i].departureCity
                      << " - " << trains[i].arrivalCity
                      << " | Отправление: " << trains[i].departureTime
                      << " | Прибытие: " << trains[i].arrivalTime
                      << " | Цена: " << trains[i].ticketPrice << "\n";
-
                 found = true;
             }
         }
@@ -279,7 +267,6 @@ public:
         }
 
         file.close();
-
         cout << "Данные успешно сохранены в trains.txt.\n";
         return true;
     }
@@ -294,7 +281,6 @@ public:
         }
 
         count = 0;
-
         string line;
 
         while (getline(file, line)) {
@@ -312,10 +298,8 @@ public:
             size_t p4 = line.find('|', p3 + 1);
             size_t p5 = line.find('|', p4 + 1);
 
-            if (p1 == string::npos ||
-                p2 == string::npos ||
-                p3 == string::npos ||
-                p4 == string::npos ||
+            if (p1 == string::npos || p2 == string::npos ||
+                p3 == string::npos || p4 == string::npos ||
                 p5 == string::npos) {
                 continue;
             }
@@ -324,23 +308,15 @@ public:
                 numberText = line.substr(0, p1);
                 train.number = stoi(numberText);
 
-                train.departureCity =
-                    line.substr(p1 + 1, p2 - p1 - 1);
-
-                train.arrivalCity =
-                    line.substr(p2 + 1, p3 - p2 - 1);
-
-                train.departureTime =
-                    line.substr(p3 + 1, p4 - p3 - 1);
-
-                train.arrivalTime =
-                    line.substr(p4 + 1, p5 - p4 - 1);
+                train.departureCity = line.substr(p1 + 1, p2 - p1 - 1);
+                train.arrivalCity = line.substr(p2 + 1, p3 - p2 - 1);
+                train.departureTime = line.substr(p3 + 1, p4 - p3 - 1);
+                train.arrivalTime = line.substr(p4 + 1, p5 - p4 - 1);
 
                 priceText = line.substr(p5 + 1);
-                train.ticketPrice = stod(priceText);
+                train.ticketPrice = strtod(priceText.c_str(), nullptr);
 
-                if (train.number <= 0 ||
-                    train.ticketPrice < 0 ||
+                if (train.number <= 0 || train.ticketPrice < 0 ||
                     numberExists(train.number)) {
                     continue;
                 }
@@ -351,14 +327,12 @@ public:
 
                 trains[count] = train;
                 count++;
-            }
-            catch (...) {
+            } catch (...) {
                 continue;
             }
         }
 
         file.close();
-
         cout << "Загружено поездов: " << count << "\n";
     }
 
@@ -396,7 +370,6 @@ public:
         }
 
         file << "\nВсего поездов: " << count << "\n";
-
         file.close();
 
         cout << "Отчёт создан: schedule_report.txt\n";
@@ -436,10 +409,8 @@ int main() {
 
         if (!(cin >> choice)) {
             cout << "Ошибка: введите номер пункта меню.\n";
-
             cin.clear();
             cin.ignore(numeric_limits<streamsize>::max(), '\n');
-
             continue;
         }
 
@@ -449,41 +420,32 @@ int main() {
             case 1:
                 schedule.showSchedule();
                 break;
-
             case 2:
                 schedule.addTrain();
                 break;
-
             case 3:
                 schedule.removeTrain();
                 break;
-
             case 4:
                 schedule.searchByNumber();
                 break;
-
             case 5:
                 schedule.searchByRoute();
                 break;
-
             case 6:
                 schedule.loadFromFile();
                 break;
-
             case 7:
                 schedule.createReport();
                 break;
-
             case 8:
                 schedule.saveToFile();
                 break;
-
             case 0:
                 schedule.saveToFile();
                 running = false;
                 cout << "Программа завершена.\n";
                 break;
-
             default:
                 cout << "Такого пункта меню нет. Попробуйте ещё раз.\n";
                 break;
