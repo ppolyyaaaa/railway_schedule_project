@@ -1,11 +1,8 @@
 CXX = g++
-CXXFLAGS = -std=c++17 -Wall -Wextra -pedantic
-TARGET = railway_schedule.exe
+CXXFLAGS = -std=c++17 -Wall -Wextra
 
-all: $(TARGET)
-
-$(TARGET): main.cpp
- $(CXX) $(CXXFLAGS) main.cpp -o $(TARGET)
+main: main.cpp
+	g++ main.cpp -o main -Wall -Wextra -std=c++17
 
 clean:
- rm -f $(TARGET)
+	del main.exe
